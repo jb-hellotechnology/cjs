@@ -61,7 +61,7 @@ class CJS_Training_Short_Courses extends PerchAPI_Factory
 	public $static_fields = array('shortID','startDate', 'startText', 'shortTitle', 'categoryOne', 'categoryTwo', 'categoryThree',
                                 'numberDays','location', 'lat', 'lng', 'county', 'provider', 'advertTelephone', 'advertEmail', 'advertWebsite', 'advertWebsiteShort',
                                 'ticketingURL', 'advertLink', 'freeCourse', 'logo', 'logoAlt', 'displayAd', 'organisationID', 'organisationName',
-                                'contactName', 'contactTelephone', 'contactEmail' ,'firstOnline', 'checkDate', 'displayUntil', 
+                                'contactName', 'contactTelephone', 'contactEmail' ,'firstOnline', 'checkDate', 'dateUpdated', 'displayUntil', 
                                 'advertType', 'advertPaid', 'advertCost', 'freeAd', 'advertStatus', 'shortDynamicFields');	
   
   /*

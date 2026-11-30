@@ -62,6 +62,15 @@
                                 'contactName', 'contactTelephone', 'contactEmail' ,'firstOnline', 'checkDate', 'displayUntil', 
                                 'advertType', 'advertPaid', 'advertCost', 'freeAd', 'courseCost', 'concessionsAvailable', 'advertStatus');	
     	  $data = $Form->receive($postvars);
+        /* Stamp dateUpdated on every save. The column has always existed on
+           this table but there is no field for it in this form, so it was
+           never written and sat at 0% populated - which left the advert-check
+           grace rule ("skip anything posted or updated recently") with only
+           firstOnline to work from. Set here rather than added to the form
+           because nobody should have to remember to type today's date.
+           Back-dating, where it is ever needed, is a job for the database. */
+        $data['dateUpdated'] = date('Y-m-d');
+
 
         //GETS PROPER DATE STRUCTURE FOR DATE FIELDS
         $data['startDate'] = switchDate($data['startDate']);

@@ -36,7 +36,7 @@ class CJS_Training_Providers extends PerchAPI_Factory
 	public $static_fields = array('providerID', 'providerName', 'advertTelephone', 'advertEmail', 'advertWebsite', 'advertWebsiteShort', 'advertLink',
                                 'logo', 'logoAlt', 'displayAd', 'location', 'county', 'cShort', 'cHnd', 'cDiploma', 'cNvq', 'cHnc', 'cMsc', 
                                 'cDegree', 'cBtec', 'cFoundation', 'cPhd', 'cApprenticeship', 'organisationID', 'organisationName',
-                                'contactName', 'contactTelephone', 'contactEmail' ,'firstOnline', 'checkDate', 'displayUntil', 'advertType', 
+                                'contactName', 'contactTelephone', 'contactEmail' ,'firstOnline', 'checkDate', 'dateUpdated', 'displayUntil', 'advertType', 
                                 'advertPaid', 'advertCost', 'freeAd', 'advertStatus', 'providerDynamicFields');	
 
   public function get_all_providers(){

@@ -10,8 +10,8 @@ class CJS_Workdays_Vol_Orgs extends PerchAPI_Factory
 	
   // THE STRUCTURE OF THE DATABASE TABLE
 	public $static_fields = array('vorganisationID', 'vorgName', 'advertEmail', 'advertWebsite', 'advertDisplay', 'logo', 'logoAlt', 'displayAd', 'bannerAd',
-                                'bannerAdPos', 'region', 'county', 'cVolPlace', 'cVolOpps', 'cWorkDays', 'URLAdverts', 'organisationID', 
-                                'organisationName', 'contactName', 'contactJobTitle', 'contactTelephone', 'contactEmail', 'firstOnline', 'checkDate', 'displayUntil', 
+                                'bannerAdPos', 'region', 'county', 'cVolPlace', 'cVolOpps', 'cWorkDays', 'cSurveys', 'URLAdverts', 'organisationID', 
+                                'organisationName', 'contactName', 'contactJobTitle', 'contactTelephone', 'contactEmail', 'firstOnline', 'checkDate', 'dateUpdated', 'displayUntil', 
                                 'advertType', 'advertPaid', 'advertCost', 'freeAd', 'advertStatus', 'vorganisationDynamicFields');	      
 
   public function get_vol_orgs($region,$object){
