@@ -18,47 +18,7 @@
  * used except the address, and that is validated before it reaches a query.
  */
 
-    /*
-     * perch/runtime.php, not core/inc/api.php.
-     *
-     * api.php is the ADMIN bootstrap: it pulls in core/inc/auth.php, which
-     * redirects anyone who is not a logged-in Perch user to the login page.
-     * A script called by cron has no session, so including api.php here meant
-     * a 302 to /perch/ and a queue that never drained - found by running this
-     * against the dev site. The front-end runtime gives the database, the
-     * config constants and the app classes without demanding a login.
-     *
-     * The secret below is what guards it instead.
-     */
-    $runtime = dirname(__DIR__, 3).'/runtime.php';
-
-    if (!file_exists($runtime)) {
-        http_response_code(500);
-        echo 'Cannot find perch/runtime.php relative to '.__DIR__;
-        exit;
-    }
-
-    include($runtime);
-
-    $expected = defined('PERCH_SCHEDULE_SECRET') && PERCH_SCHEDULE_SECRET !== ''
-                    ? PERCH_SCHEDULE_SECRET
-                    : (defined('PERCH_LICENSE_KEY') ? PERCH_LICENSE_KEY : '');
-
-    $given = isset($_GET['secret']) ? (string) $_GET['secret'] : '';
-
-    if ($expected === '' || !hash_equals((string) $expected, $given)) {
-        http_response_code(404);
-        echo 'Not found';
-        exit;
-    }
-
-    include(__DIR__.'/CJS_Advert_Checks.class.php');
-    include(__DIR__.'/CJS_Advert_Checks.Sections.class.php');
-    include(__DIR__.'/CJS_Advert_Checks.Campaign.class.php');
-    include(__DIR__.'/CJS_Advert_Checks.Templates.class.php');
-    include(__DIR__.'/CJS_Advert_Checks.Mailer.class.php');
-
-    CJS_Advert_Checks::install();
+    include(__DIR__.'/_bootstrap.php');
 
     $raw     = file_get_contents('php://input');
     $payload = json_decode((string) $raw, true);

@@ -221,14 +221,40 @@ anchors, with nothing republished.
 
 ### Then: cron, the webhook, and DNS
 
-Server cron, every five minutes:
+Server cron, every five minutes. Either form works:
+
+```
+*/5 * * * * /usr/local/bin/php /home/cjsjobs/public_html/perch/addons/apps/cjs_advert_checks/cron.php secret=SECRET
+```
 
 ```
 */5 * * * * curl -s "https://www.countryside-jobs.com/perch/addons/apps/cjs_advert_checks/cron.php?secret=SECRET" > /dev/null
 ```
 
-`SECRET` is `PERCH_SCHEDULE_SECRET` from `perch/config/config.local.php` (or
-`PERCH_LICENSE_KEY` if that is not set). Without it the script 404s.
+**On the command line the secret is an argument — `cron.php secret=SECRET`,
+with a space.** Appending `?secret=...` to the filename does *not* work:
+
+```
+php .../cron.php?secret=SECRET      # WRONG
+Could not open input file: .../cron.php?secret=SECRET
+```
+
+PHP's CLI reads the whole string, query and all, as a filename. The script
+never runs, nothing is sent, and a hosting panel will usually show the job as
+having completed. That is a quiet way to lose a fortnight, which is why
+`cron.php` records a heartbeat on every run and the admin reports when it last
+fired.
+
+Run without a secret on the command line and it prints the usage rather than
+failing silently. Over HTTP a missing or wrong secret is a 404, because that
+one is a public URL.
+
+Prefer the command-line form where the host offers it: it does not put the
+secret in the webserver's access log on every run, and it is not subject to
+PHP-FPM request timeouts.
+
+`SECRET` is `PERCH_SCHEDULE_SECRET` from `perch/config` (or
+`PERCH_LICENSE_KEY` if that is not set).
 
 Register the same URL with `bounce.php` in place of `cron.php` in Brevo,
 against the `hard_bounce`, `soft_bounce` and `blocked` transactional events.
