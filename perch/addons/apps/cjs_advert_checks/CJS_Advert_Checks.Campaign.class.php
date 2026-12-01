@@ -24,6 +24,47 @@ class CJS_Advert_Checks_Campaign
      * seven. Auto-maintaining dateUpdated from now on (see the training and
      * workdays apps) improves next year's checks, not this year's.
      */
+    /*
+     * The filters a campaign applies, in the order they narrow things down,
+     * each with a label so a build that finds nothing can say which one did
+     * it. select_adverts() and explain() both read this, so the two can never
+     * drift apart and describe different queries.
+     */
+    public static function filters($campaign, $section)
+    {
+        $DB = PerchDB::fetch();
+
+        $filters = [
+            ['label' => 'published',  'sql' => CJS_Advert_Checks_Sections::status_sql($section)],
+        ];
+
+        if ($section['extra_filter']) {
+            $filters[] = ['label' => 'in this section', 'sql' => $section['extra_filter']];
+        }
+
+        if (!$campaign['includePaid'] && $section['paid_filter']) {
+            $filters[] = ['label' => 'free (not paid)', 'sql' => $section['paid_filter']];
+        }
+
+        if ($section['has_display_until']) {
+            $filters[] = ['label' => 'not past its display-until date',
+                          'sql'   => '(displayUntil >= CURDATE() OR displayUntil = "0000-00-00" '
+                                    .'OR displayUntil IS NULL)'];
+        }
+
+        $filters[] = ['label' => 'check date in range',
+                      'sql'   => '(checkDate >= '.$DB->pdb($campaign['checkDateFrom'])
+                                .' AND checkDate <= '.$DB->pdb($campaign['checkDateTo']).')'];
+
+        $grace = (int) $campaign['graceMonths'];
+
+        $filters[] = ['label' => 'not posted or updated in the last '.$grace.' months',
+                      'sql'   => 'COALESCE(NULLIF(dateUpdated, "0000-00-00"), firstOnline)
+                                    < DATE_SUB('.$DB->pdb($campaign['checkDateTo']).', INTERVAL '.$grace.' MONTH)'];
+
+        return $filters;
+    }
+
     public static function select_adverts($campaign, $section_key)
     {
         $DB      = PerchDB::fetch();
@@ -31,33 +72,87 @@ class CJS_Advert_Checks_Campaign
 
         if (!$section) return [];
 
-        $where = [
-            'checkDate >= '.$DB->pdb($campaign['checkDateFrom']),
-            'checkDate <= '.$DB->pdb($campaign['checkDateTo']),
-            CJS_Advert_Checks_Sections::status_sql($section),
-        ];
+        $where = [];
 
-        if (!$campaign['includePaid'] && $section['paid_filter']) {
-            $where[] = $section['paid_filter'];
+        foreach (self::filters($campaign, $section) as $filter) {
+            $where[] = $filter['sql'];
         }
-
-        if ($section['extra_filter']) {
-            $where[] = $section['extra_filter'];
-        }
-
-        if ($section['has_display_until']) {
-            $where[] = '(displayUntil >= CURDATE() OR displayUntil = "0000-00-00" OR displayUntil IS NULL)';
-        }
-
-        $grace   = (int) $campaign['graceMonths'];
-        $where[] = 'COALESCE(NULLIF(dateUpdated, "0000-00-00"), firstOnline)
-                      < DATE_SUB('.$DB->pdb($campaign['checkDateTo']).', INTERVAL '.$grace.' MONTH)';
 
         $sql = 'SELECT * FROM '.$section['table'].'
                  WHERE '.implode("\n   AND ", $where).'
                  ORDER BY '.$section['id'].' ASC';
 
-        return (array) $DB->get_rows($sql);
+        $rows = $DB->get_rows($sql);
+
+        /*
+         * Perch's get_rows() catches the PDO exception itself and returns
+         * false, so a broken query and a query that genuinely matches nothing
+         * both arrive here as "no adverts". That is indistinguishable to
+         * whoever pressed Build, so say which it was.
+         */
+        if ($rows === false) {
+            CJS_Advert_Checks::log('selection query FAILED for section '.$section_key.' - '
+                                  .'the campaign will look as though it found nothing. SQL: '
+                                  .preg_replace('/\s+/', ' ', $sql));
+
+            throw new Exception('The query for '.$section['label'].' failed. The database said: '
+                               .($DB->error_msg ? $DB->error_msg : 'no reason given')
+                               .'. Check that '.$section['table'].' exists and has the expected columns.');
+        }
+
+        return (array) $rows;
+    }
+
+    /*
+     * Why a campaign found what it found: for each section, how many rows the
+     * table holds and how many survive each filter in turn. Built for the
+     * case where Build returns nothing and the screen has no way to say
+     * whether that is correct, a date range that matches no adverts, or a
+     * table that is not there at all.
+     */
+    public static function explain($campaign)
+    {
+        $DB  = PerchDB::fetch();
+        $out = [];
+
+        foreach (CJS_Advert_Checks_Sections::from_campaign($campaign) as $key => $section) {
+
+            $row = ['section' => $section['label'], 'table' => $section['table'],
+                    'error' => false, 'total' => 0, 'steps' => []];
+
+            $total = $DB->get_value('SELECT COUNT(*) FROM '.$section['table']);
+
+            if ($total === false || $total === null) {
+                $row['error'] = 'Cannot read '.$section['table'].'. '
+                              . ($DB->error_msg ? $DB->error_msg : 'The table may not exist on this server.');
+                $out[$key]    = $row;
+                continue;
+            }
+
+            $row['total'] = (int) $total;
+
+            $where = [];
+
+            foreach (self::filters($campaign, $section) as $filter) {
+
+                $where[] = $filter['sql'];
+
+                $n = $DB->get_value('SELECT COUNT(*) FROM '.$section['table'].'
+                                      WHERE '.implode(' AND ', $where));
+
+                if ($n === false || $n === null) {
+                    $row['error'] = 'The "'.$filter['label'].'" filter failed. '
+                                  . ($DB->error_msg ? $DB->error_msg : 'no reason given');
+                    break;
+                }
+
+                $row['steps'][] = ['label' => $filter['label'], 'count' => (int) $n];
+            }
+
+            $out[$key] = $row;
+        }
+
+        return $out;
     }
 
     /*
@@ -129,11 +224,28 @@ class CJS_Advert_Checks_Campaign
         $sections = CJS_Advert_Checks_Sections::from_campaign($campaign);
         $orgs     = [];
         $seen     = [];
-        $summary  = ['adverts' => 0, 'recipients' => 0, 'excluded' => 0, 'skipped' => 0];
+        $summary  = ['adverts' => 0, 'recipients' => 0, 'excluded' => 0, 'skipped' => 0, 'errors' => []];
+
+        /* A campaign with no sections selects nothing however good its dates
+           are, and the screen would otherwise just report nothing found. */
+        if (!count($sections)) {
+            $summary['errors'][] = 'This campaign has no sections ticked, so there is nothing for it to '
+                                 . 'look at. Edit the settings and choose at least one section from the '
+                                 . $campaign['campaignDirectory'].' directory.';
+
+            return $summary;
+        }
 
         foreach ($sections as $key => $section) {
 
-            foreach (self::select_adverts($campaign, $key) as $row) {
+            try {
+                $found = self::select_adverts($campaign, $key);
+            } catch (Exception $e) {
+                $summary['errors'][] = $e->getMessage();
+                continue;
+            }
+
+            foreach ($found as $row) {
 
                 $summary['adverts']++;
 

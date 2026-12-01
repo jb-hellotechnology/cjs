@@ -6,6 +6,7 @@
     CJS_Advert_Checks::install();
 
     $message  = false;
+    $explain  = false;
     $campaign = CJS_Advert_Checks::campaign(isset($_GET['id']) ? (int) $_GET['id'] : 0);
 
     if (!is_array($campaign)) {
@@ -81,6 +82,17 @@
     }
 
     $counts     = CJS_Advert_Checks::campaign_counts($campaignID);
+
+    /*
+     * Show the breakdown whenever a campaign has no adverts, not only in the
+     * request that built it. Otherwise somebody who presses Build, navigates
+     * away and comes back is left with a bare "0 adverts" and no way to ask
+     * why. Six counts per section, on a screen that is already doing more
+     * than that.
+     */
+    if (!$explain && !$counts['items'] && PerchUtil::count(CJS_Advert_Checks_Sections::from_campaign($campaign))) {
+        $explain = CJS_Advert_Checks_Campaign::explain($campaign);
+    }
     $sections   = CJS_Advert_Checks_Sections::from_campaign($campaign);
     $recipients = CJS_Advert_Checks_Campaign::recipients($campaignID);
     $items      = CJS_Advert_Checks_Campaign::items($campaignID);

@@ -53,6 +53,15 @@
                         array_keys(CJS_Advert_Checks_Sections::for_directory($data['campaignDirectory'])),
                         $posted));
 
+        /*
+         * Ticking sections from the other directory used to be dropped in
+         * silence, which saved a campaign with no sections at all - and a
+         * campaign with no sections finds nothing however good its dates are.
+         * The form lists all seven with their directory against each, so this
+         * is an easy mistake to make and was an impossible one to diagnose.
+         */
+        $wrong_directory = array_values(array_diff($posted, $sections));
+
         $data['campaignSections'] = implode(',', $sections);
         $data['checkDateFrom']    = $Form->get_date('checkDateFrom');
         $data['checkDateTo']      = $Form->get_date('checkDateTo');
@@ -63,7 +72,21 @@
         $problems = [];
 
         if ($data['campaignSections'] === '') {
-            $problems[] = 'Pick at least one section to check, from the directory you chose.';
+
+            $problems[] = count($wrong_directory)
+                ? 'The sections you ticked belong to the other directory, so this campaign has none and '
+                 .'would find no adverts whatever dates you give it. You chose the '
+                 .($data['campaignDirectory'] === 'volunteers' ? 'Volunteer' : 'Training')
+                 .' Directory, so tick sections marked for that one.'
+                : 'Pick at least one section to check, from the directory you chose.';
+
+        } elseif (count($wrong_directory)) {
+
+            /* Saved, but say what was dropped rather than leaving them to
+               wonder why a ticked section is not in the campaign. */
+            $message = $HTML->warning_message('Saved, but '.count($wrong_directory).' ticked section'
+                        .(count($wrong_directory) === 1 ? ' was' : 's were').' left out for belonging to '
+                        .'the other directory.');
         }
 
         if (CJS_Advert_Checks::is_empty_date($data['checkDateFrom'])

@@ -97,5 +97,14 @@
     "35 still to send": "35 still to send",
     "Cron sends 25 every five minutes. If this number is not falling, cron is not running &mdash; the diagnostics page, check.php, will say so.": "Cron sends 25 every five minutes. If this number is not falling, cron is not running &mdash; the diagnostics page, check.php, will say so.",
     "Draft (0)": "Draft (0)",
-    "Open (1)": "Open (1)"
+    "Open (1)": "Open (1)",
+    "Skip adverts newer than (months)": "Skip adverts newer than (months)",
+    "All (2)": "All (2)",
+    "How a campaign works": "How a campaign works",
+    "It picks adverts out by check date, emails each advertiser a link to a page showing only the adverts being checked, and records what comes back &mdash; so a reminder can skip the people who have already replied.<br \/><br \/>Nothing is sent until you press a send button, and nothing is ever deleted: at the deadline the adverts nobody confirmed are taken out of view, with their previous status kept so they can be put straight back.": "It picks adverts out by check date, emails each advertiser a link to a page showing only the adverts being checked, and records what comes back &mdash; so a reminder can skip the people who have already replied.<br \/><br \/>Nothing is sent until you press a send button, and nothing is ever deleted: at the deadline the adverts nobody confirmed are taken out of view, with their previous status kept so they can be put straight back.",
+    "Why nothing matched": "Why nothing matched",
+    "Long courses": "Long courses",
+    "Distance courses": "Distance courses",
+    "Short courses": "Short courses",
+    "Built: 131 adverts, 26 people to email, 0 that cannot be emailed.": "Built: 131 adverts, 26 people to email, 0 that cannot be emailed."
 }

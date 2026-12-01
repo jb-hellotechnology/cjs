@@ -44,6 +44,49 @@
     /* Loud, on every screen, while messages are being diverted. */
     echo CJS_Advert_Checks::redirect_warning($HTML);
 
+    /* ---------------------------------------------- why nothing was found */
+
+    if ($explain) {
+
+        echo $HTML->heading2('Why nothing matched');
+
+        echo cjs_ac_instructions('Each row starts with every advert in that table and applies the '
+                                .'campaign&rsquo;s filters one at a time. The first number that drops to '
+                                .'zero is the filter that ruled everything out.');
+
+        foreach ($explain as $row) {
+
+            echo $HTML->heading3(PerchUtil::html($row['section']));
+
+            if ($row['error']) {
+                echo $HTML->failure_block('Could not read the adverts', PerchUtil::html($row['error']));
+                continue;
+            }
+
+            echo '<table><thead><tr><th>After this filter</th><th>Adverts left</th></tr></thead><tbody>';
+
+            echo '<tr><td>everything in <code>'.PerchUtil::html($row['table']).'</code></td>'
+               . '<td>'.(int) $row['total'].'</td></tr>';
+
+            $previous = (int) $row['total'];
+
+            foreach ($row['steps'] as $step) {
+
+                /* Mark the step that did the damage, so the eye goes to it. */
+                $killed = $previous > 0 && $step['count'] === 0;
+
+                echo '<tr><td>'.PerchUtil::html($step['label']).'</td>'
+                   . '<td>'.(int) $step['count']
+                   . ($killed ? ' '.cjs_ac_badge('ruled them all out', 'alert') : '')
+                   . '</td></tr>';
+
+                $previous = (int) $step['count'];
+            }
+
+            echo '</tbody></table>';
+        }
+    }
+
     /* ------------------------------------------------------------- summary */
 
     $labels = [];
