@@ -337,11 +337,24 @@
             $ref = htmlspecialchars($section['label'].' #'.$item['advertID'], ENT_QUOTES, 'UTF-8');
 
             if (!is_array($row)) {
-                return '<div class="textarea flow"><p>'.$ref.' &mdash; this advert is no longer on our '
-                     . 'system. Nothing for you to do.</p></div>';
+                /* Same wrapper as a real advert, so a missing one still
+                   separates from its neighbours rather than running into
+                   them. */
+                return '<div class="textarea flow advert-check-item"><p>'.$ref.' &mdash; this advert is '
+                     . 'no longer on our system. Nothing for you to do.</p></div>';
             }
 
-            $out = '<section class="flow">';
+            /*
+             * textarea flow, so the block gets the site's own margins and
+             * padding, plus advert-check-item for the rule along the bottom.
+             *
+             * That rule is doing real work rather than decoration: an
+             * advertiser with several adverts sees advert, reference, confirm
+             * button and change box repeating down the page, and without a
+             * line between them there is nothing to say whether a form
+             * belongs to the advert above it or the one below.
+             */
+            $out = '<div class="textarea flow advert-check-item">';
 
             /* The advert as the site renders it. */
             $Template->set($section['template'], 'cjs');
@@ -352,7 +365,9 @@
 
             $out .= $Template->render(array_merge($fields, $row), true);
 
-            $out .= '<div class="textarea flow">';
+            /* Plain div: the outer block already carries textarea flow, and
+               nesting them doubles the spacing. */
+            $out .= '<div class="advert-check-actions">';
 
             /* p.help is the site's own muted paragraph - 80% size, mid
                colour. `quiet`, used in the first draft, is in neither the
@@ -373,7 +388,7 @@
                 $out .= cjs_advert_check_actions($item, $section, $row);
             }
 
-            $out .= '</div></section>';
+            $out .= '</div></div>';
 
             return $out;
         }

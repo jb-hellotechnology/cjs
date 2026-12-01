@@ -1041,3 +1041,31 @@ p.span_commas span:last-of-type::after{
 		left:1rem;
 	}
 }
+
+/* ---------------------------------------------------------------------------
+   Advert check pages  (/training/advert-check, /volunteers/advert-check)
+
+   Each advert on a check page is followed by its own reference, confirm
+   button and "something needs changing" box. Where an advertiser has several,
+   those repeat down the page, and without a rule between them there is
+   nothing to say whether a form belongs to the advert above it or below.
+   The border is what makes each advert and its controls read as one block.
+   --------------------------------------------------------------------------- */
+
+.advert-check-item{
+	border-bottom:1px solid #ccc;
+	padding-bottom:2rem;
+	margin-bottom:2rem;
+}
+
+.advert-check-actions{
+	margin-top:1rem;
+}
+
+.advert-check-actions form{
+	margin:0 0 1rem 0;
+}
+
+.advert-check-actions h3{
+	margin-top:1.5rem;
+}
