@@ -123,6 +123,18 @@
     echo "\n";
     line('queue depth', true, CJS_Advert_Checks_Mailer::queue_depth().' waiting to send');
 
+    /* The first question when mail does not arrive. */
+    $cron = CJS_Advert_Checks::cron_health();
+
+    if ($cron['state'] === 'never') {
+        line('cron has run', false, 'never - nothing has called cron.php on this server');
+        echo "     The queue is only drained by cron. Check the scheduled task: its URL and its secret.\n";
+    } elseif ($cron['state'] === 'stale') {
+        line('cron has run', false, $cron['minutes'].' minutes ago ('.$cron['when'].') - expected every 5');
+    } else {
+        line('cron has run', true, $cron['minutes'].' minutes ago ('.$cron['when'].')');
+    }
+
     /* --- what each section would select ---------------------------------- */
 
     echo "\nSections, as they stand today\n";

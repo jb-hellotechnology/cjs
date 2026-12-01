@@ -135,6 +135,49 @@ if (!function_exists('cjs_ac_muted')) {
     }
 
     /*
+     * What to do about the send failures that actually happen, rather than
+     * leaving somebody to read a raw API response. Each of these has been
+     * seen for real.
+     */
+    function cjs_ac_send_error_hint($error)
+    {
+        $e = strtolower((string) $error);
+
+        if (strpos($e, 'authorised_ips') !== false
+            || strpos($e, 'unrecognised ip') !== false
+            || strpos($e, 'unrecognized ip') !== false) {
+
+            return 'Brevo is refusing API calls from this server&rsquo;s IP address. Its account has '
+                 . 'authorised-IP security switched on, and this server is not on the list. Add it at '
+                 . '<strong>Brevo &rarr; Security &rarr; Authorised IPs</strong> &mdash; the address to '
+                 . 'add is in the message above. Note it may be an IPv6 address even where the IPv4 one '
+                 . 'is already listed.';
+        }
+
+        if (strpos($e, 'cjs_brevo_api_key') !== false) {
+            return 'The Brevo API key is missing from <code>perch/config</code> on this server. It is the '
+                 . 'same <code>CJS_BREVO_API_KEY</code> that CJS Daily uses.';
+        }
+
+        if (strpos($e, 'sender') !== false && strpos($e, 'valid') !== false) {
+            return 'Brevo will not send from that address. The sending domain has to be authenticated in '
+                 . 'Brevo first &mdash; see the DNS section of the app README.';
+        }
+
+        if (strpos($e, 'http 401') !== false || strpos($e, 'unauthorized') !== false) {
+            return 'Brevo rejected the credentials. Either the API key is wrong, or the account has a '
+                 . 'restriction on it such as authorised IPs.';
+        }
+
+        if (strpos($e, 'curl') !== false) {
+            return 'The server could not reach Brevo at all. That is a network or firewall problem rather '
+                 . 'than anything in the app.';
+        }
+
+        return '';
+    }
+
+    /*
      * The figures a campaign screen leads with. Rendered as a definition-style
      * run of units rather than the two-column table the first draft used,
      * which read like a spreadsheet and buried the numbers that matter.

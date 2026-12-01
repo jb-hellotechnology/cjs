@@ -110,6 +110,40 @@ class CJS_Advert_Checks_Mailer
         return [$queued, $skipped];
     }
 
+    /*
+     * The most recent thing that went wrong for this campaign, for the screen
+     * to show. Without it, a queue that is failing every attempt looks
+     * identical to one cron has simply not reached yet.
+     */
+    public static function last_error($campaignID)
+    {
+        $DB = PerchDB::fetch();
+
+        $row = $DB->get_row('SELECT sendError, sendTo, sendAttempts, sendStatus
+                               FROM '.CJS_Advert_Checks::table('sends').'
+                              WHERE campaignID = '.(int) $campaignID.'
+                                AND sendError <> ""
+                           ORDER BY sendID DESC LIMIT 1');
+
+        return is_array($row) ? $row : false;
+    }
+
+    /*
+     * How many of this campaign's queued messages have never been attempted.
+     * All of them untouched means nothing is draining the queue - which is a
+     * different problem from sending that is failing.
+     */
+    public static function untried($campaignID)
+    {
+        $DB = PerchDB::fetch();
+
+        $row = $DB->get_row('SELECT COUNT(*) AS n FROM '.CJS_Advert_Checks::table('sends').'
+                              WHERE campaignID = '.(int) $campaignID.'
+                                AND sendStatus = "queued" AND sendAttempts = 0');
+
+        return is_array($row) ? (int) $row['n'] : 0;
+    }
+
     public static function queue_depth($campaignID = false)
     {
         $DB  = PerchDB::fetch();

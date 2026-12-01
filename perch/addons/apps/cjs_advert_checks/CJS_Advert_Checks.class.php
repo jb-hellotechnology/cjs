@@ -55,6 +55,67 @@ class CJS_Advert_Checks
         }
     }
 
+    /* ------------------------------------------------------- app state */
+
+    public static function state_set($key, $value)
+    {
+        $DB = PerchDB::fetch();
+
+        $DB->execute('REPLACE INTO '.self::table('state').' (stateKey, stateValue)
+                      VALUES ('.$DB->pdb((string) $key).', '.$DB->pdb((string) $value).')');
+    }
+
+    public static function state_get($key)
+    {
+        $DB  = PerchDB::fetch();
+        $row = $DB->get_row('SELECT stateValue FROM '.self::table('state').'
+                              WHERE stateKey = '.$DB->pdb((string) $key).' LIMIT 1');
+
+        return is_array($row) ? $row['stateValue'] : false;
+    }
+
+    /*
+     * Cron records every run, including the ones that find an empty queue.
+     *
+     * That is the point: without a heartbeat, "cron ran and had nothing to do"
+     * and "cron has never run" look exactly the same from the admin, and the
+     * first question anybody asks when mail does not arrive is whether the
+     * scheduler is firing at all.
+     */
+    public static function note_cron_run()
+    {
+        self::state_set('cron_last_run', date('Y-m-d H:i:s'));
+    }
+
+    public static function last_cron_run()
+    {
+        $when = self::state_get('cron_last_run');
+
+        return $when ? $when : false;
+    }
+
+    /*
+     * How the cron heartbeat reads on screen: never, recent, or stale. The
+     * schedule is five minutes, so anything past fifteen has missed at least
+     * two runs and is worth flagging.
+     */
+    public static function cron_health()
+    {
+        $when = self::last_cron_run();
+
+        if (!$when) {
+            return ['state' => 'never', 'when' => false, 'minutes' => false];
+        }
+
+        $minutes = (int) floor((time() - strtotime($when)) / 60);
+
+        return [
+            'state'   => $minutes > 15 ? 'stale' : 'ok',
+            'when'    => $when,
+            'minutes' => $minutes,
+        ];
+    }
+
     /* ------------------------------------------------------ test redirect */
 
     /*
@@ -218,6 +279,19 @@ class CJS_Advert_Checks
             UNIQUE KEY one_per_stage (campaignID, recipientID, sendStage),
             KEY sendStatus (sendStatus),
             KEY sendClaim (sendClaim)
+        ) DEFAULT CHARSET=utf8');
+
+        /*
+         * A key/value scratchpad for the app. Just now it holds one thing:
+         * when cron last ran. Deliberately its own table rather than Perch's
+         * settings, because cron.php boots the front-end runtime and there is
+         * no guarantee PerchSettings is autoloaded there - and the one script
+         * that must never fatal is the one nobody watches.
+         */
+        $DB->execute('CREATE TABLE IF NOT EXISTS '.self::table('state').' (
+            stateKey   VARCHAR(64)  NOT NULL DEFAULT "",
+            stateValue VARCHAR(255) NOT NULL DEFAULT "",
+            PRIMARY KEY (stateKey)
         ) DEFAULT CHARSET=utf8');
 
         /* Added after the first installs, so it needs the migration path

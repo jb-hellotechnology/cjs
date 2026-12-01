@@ -201,6 +201,62 @@
                 echo cjs_ac_action($Form, 'queue_initial', 'Queue the first email to anyone new'.$where);
                 echo cjs_ac_action($Form, 'queue_reminder',
                         'Queue a reminder to '.$outstanding.' non-responders'.$where);
+
+                /*
+                 * Queueing and sending are separate, and cron does the
+                 * sending - so "I pressed queue and nothing arrived" is
+                 * usually cron, not the app. This sends a few right now and
+                 * reports what the mail server said, which answers that in
+                 * one click instead of a log hunt.
+                 */
+                $waiting = CJS_Advert_Checks_Mailer::queue_depth($campaignID);
+
+                if ($waiting) {
+
+                    $untried = CJS_Advert_Checks_Mailer::untried($campaignID);
+                    $failure = CJS_Advert_Checks_Mailer::last_error($campaignID);
+
+                    if ($failure) {
+                        $hint = cjs_ac_send_error_hint($failure['sendError']);
+
+                        echo $HTML->failure_block('Sending is failing',
+                            'The last attempt said: <strong>'.$HTML->encode($failure['sendError'])
+                            .'</strong><br /><br />'
+                            .($hint ? $hint.'<br /><br />' : '')
+                            .'Something is reaching the queue, so this is the mail server refusing the '
+                            .'message rather than a scheduling problem. The send log lists every attempt.');
+
+                    } elseif ($untried === $waiting) {
+
+                        /* The heartbeat turns "has cron run?" from a guess
+                           into a fact. */
+                        $cron = CJS_Advert_Checks::cron_health();
+
+                        if ($cron['state'] === 'never') {
+                            $cron_says = '<strong>Cron has never run.</strong> Nothing has ever called '
+                                       . '<code>cron.php</code> on this server, so the queue will sit here '
+                                       . 'for ever. Check the cron entry: the URL, and the secret on it.';
+
+                        } elseif ($cron['state'] === 'stale') {
+                            $cron_says = '<strong>Cron last ran '.$cron['minutes'].' minutes ago</strong> ('
+                                       . $HTML->encode(date('j M Y H:i', strtotime($cron['when'])))
+                                       . '). It is supposed to run every five, so it has stopped or is '
+                                       . 'failing.';
+
+                        } else {
+                            $cron_says = 'Cron ran '.$cron['minutes'].' minute'
+                                       . ($cron['minutes'] === 1 ? '' : 's').' ago, so the scheduler is '
+                                       . 'working &mdash; these have simply not been picked up yet. Give '
+                                       . 'it five minutes.';
+                        }
+
+                        echo $HTML->info_block($waiting.' queued, none attempted yet',
+                            $cron_says.'<br /><br />The button below sends a few from this page instead, '
+                            .'which takes cron out of the question: if they go, the app is fine.');
+                    }
+
+                    echo cjs_ac_action($Form, 'send_now', 'Send 5 now, without waiting for cron');
+                }
             }
 
             echo cjs_ac_group_end();

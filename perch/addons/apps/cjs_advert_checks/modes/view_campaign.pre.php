@@ -73,6 +73,28 @@
                 }
                 break;
 
+            /*
+             * Sends a few straight away, instead of waiting on cron. Mainly
+             * for a trial run: it takes cron out of the question entirely,
+             * and reports what the mail server actually said rather than
+             * leaving the failure in a log file.
+             */
+            case 'send_now':
+                $result = CJS_Advert_Checks_Mailer::drain(5);
+                $error  = CJS_Advert_Checks_Mailer::last_error($campaignID);
+
+                if ($result['sent']) {
+                    $message = $HTML->success_message(sprintf('Sent %d. %d left in the queue.',
+                                    $result['sent'], CJS_Advert_Checks_Mailer::queue_depth($campaignID)));
+                } elseif (!$result['claimed']) {
+                    $message = $HTML->warning_message('Nothing waiting to send for this campaign.');
+                } else {
+                    $message = $HTML->failure_message('Tried '.$result['claimed'].' and none went. '
+                                .($error ? 'The mail server said: '.$HTML->encode($error['sendError'])
+                                         : 'No reason was recorded.'));
+                }
+                break;
+
             case 'close':
                 CJS_Advert_Checks::set_campaign_status($campaignID, 'closed');
                 $campaign = CJS_Advert_Checks::campaign($campaignID);

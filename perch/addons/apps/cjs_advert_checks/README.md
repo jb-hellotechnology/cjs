@@ -255,6 +255,45 @@ November 2026 migration of this zone silently dropped `google._domainkey` and
 a staff member's mail was quarantined as a result; Cloudflare's zone import
 misses underscore-prefixed and long TXT records.
 
+## "I queued the emails and nothing arrived"
+
+Queueing and sending are separate steps: the admin writes the queue, cron
+drains it. So nothing arriving usually means one of three things, and the
+campaign screen now tells you which.
+
+### Is cron actually firing?
+
+`cron.php` records every run, including the ones that find an empty queue, so
+this is a fact rather than a guess. Both the campaign screen and `check.php`
+report it: *"cron has run 2 minutes ago"*, *"cron last ran 40 minutes ago —
+expected every 5"*, or *"never — nothing has called cron.php on this server"*.
+
+A heartbeat only on *working* runs would be no use: "cron ran and had nothing
+to do" and "cron has never run" would look identical, and that is exactly the
+question being asked.
+
+**Open the campaign.** If there is a queue, it shows either:
+
+- *"N queued, none attempted yet"* — nothing has tried to send them. Cron has
+  not run since you queued (it runs every five minutes) or it is not reaching
+  `cron.php`. The **Send 5 now** button on that panel sends a few from the
+  admin request itself: if they go, the app is fine and the cron entry is the
+  problem.
+- *"Sending is failing"* — with the mail server's own words, and what to do
+  about the common ones.
+
+Failures seen for real:
+
+| What it says | What it means |
+| --- | --- |
+| `unrecognised IP address …` | Brevo has authorised-IP security on and this server is not on the list. Add it at Brevo → Security → Authorised IPs. It may be an **IPv6** address even where the IPv4 one is already listed. |
+| `CJS_BREVO_API_KEY is not defined` | The key is missing from `perch/config` on that server. It is the same one CJS Daily uses. |
+| `sender is not valid` | Brevo will not send from that address until the domain is authenticated — see the DNS section above. |
+| `curl: …` | The server cannot reach Brevo at all: network or firewall. |
+
+The send log lists every attempt with its status, how many tries it has had
+and how many are left.
+
 ## Checking it works
 
 ```

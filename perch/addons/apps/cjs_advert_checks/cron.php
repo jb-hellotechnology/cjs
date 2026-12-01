@@ -59,10 +59,14 @@
 
     header('Content-Type: text/plain; charset=utf-8');
 
+    /* Recorded before any work, and on every run including the idle ones, so
+       the admin can always answer "is cron actually firing?". */
+    CJS_Advert_Checks::note_cron_run();
+
     $before = CJS_Advert_Checks_Mailer::queue_depth();
 
     if (!$before) {
-        echo "Queue empty, nothing to do.\n";
+        echo "Queue empty, nothing to do. (Run recorded.)\n";
         exit;
     }
 
